@@ -13,7 +13,7 @@ function triggerAdminAlert(PDO $pdo, string $type, string $severity, string $tit
 function checkAndAlertAbusiveLanguage(PDO $pdo, string $text, string $contextLabel = 'User Input', ?int $userId = null): bool {
     $badPatterns = [
         'kill', 'murder', 'bomb', 'attack', 'shoot', 'terror', 'threat', 'stab',
-        'idiot', 'stupid', 'bastard', 'fuck', 'shit', 'bitch', 'asshole', 'scam', 'fraud', 'thief'
+        'idiot', 'stupid', 'bastard', 'fuck', 'shit', 'bitch', 'hater', 'motherfuck', 'asshole', 'scam', 'fraud', 'thief'
     ];
 
     $lowerText = strtolower($text);
