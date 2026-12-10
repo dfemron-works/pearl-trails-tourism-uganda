@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 require_once 'db.php';
 
 $statements = [
@@ -143,11 +143,20 @@ $statements = [
         (1, 'UBF 412K', '4x4 Pop-Up Roof Land Cruiser', 7, 1.50, 52000.00, 'Available'),
         (2, 'UBG 889T', 'Extended VIP Land Cruiser', 8, 2.00, 68000.00, 'Available'),
         (3, 'UBE 204M', 'Standard Safari Van', 9, 1.20, 28000.00, 'Available')"
+    "CREATE TABLE IF NOT EXISTS gallery (
+        gallery_id INT AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(150) NOT NULL,
+        caption TEXT,
+        image_path VARCHAR(255) NOT NULL,
+        category VARCHAR(80) DEFAULT 'Wildlife Safari',
+        uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )",
 ];
 
 foreach ($statements as $sql) {
     $pdo->exec($sql);
 }
 
-echo "<h2 style='font-family:sans-serif; color:green;'>✅ Success! All 13 tables and initial Uganda safari records have been created on Railway!</h2>";
-echo "<p style='font-family:sans-serif;'><a href='index.php'>👉 Click here to open your live Pearl Trails Homepage</a></p>";
+echo "<h2 style='font-family:sans-serif; color:green;'>âœ… Success! All 13 tables and initial Uganda safari records have been created on Railway!</h2>";
+echo "<p style='font-family:sans-serif;'><a href='index.php'>ðŸ‘‰ Click here to open your live Pearl Trails Homepage</a></p>";
+
