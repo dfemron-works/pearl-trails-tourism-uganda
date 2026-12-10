@@ -13,13 +13,13 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "uploads/icon-192.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "uploads/icon-512.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -32,7 +32,7 @@
       "url": "/index.php",
       "icons": [
         {
-          "src": "uploads/icon-192.png",
+          "src": "/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -44,7 +44,7 @@
       "url": "/safari_map.php",
       "icons": [
         {
-          "src": "uploads/icon-192.png",
+          "src": "/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -53,7 +53,7 @@
   ],
   "screenshots": [
     {
-      "src": "uploads/safari_1794917802_482.png",
+      "src": "/uploads/safari_1794917802_482.png",
       "sizes": "800x600",
       "type": "image/png",
       "form_factor": "wide",
