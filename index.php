@@ -92,6 +92,7 @@ $packages = $stmt->fetchAll();
     <meta charset="UTF-8">
     <title><?= $onlyOffers ? 'Weekend & Ugandan Holiday Offers' : 'Pearl Trails Tours & Travel Ug Ltd - Safari Packages' ?></title>
     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
     <style>
         .safari-track-lane {
             flex: 1;

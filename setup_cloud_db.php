@@ -142,7 +142,8 @@ $statements = [
     "INSERT IGNORE INTO company_vehicles (vehicle_id, plate_number, model_type, capacity, rate_per_km_usd, asset_value_usd, operational_status) VALUES
         (1, 'UBF 412K', '4x4 Pop-Up Roof Land Cruiser', 7, 1.50, 52000.00, 'Available'),
         (2, 'UBG 889T', 'Extended VIP Land Cruiser', 8, 2.00, 68000.00, 'Available'),
-        (3, 'UBE 204M', 'Standard Safari Van', 9, 1.20, 28000.00, 'Available')"
+        (3, 'UBE 204M', 'Standard Safari Van', 9, 1.20, 28000.00, 'Available')",
+    
     "CREATE TABLE IF NOT EXISTS gallery (
         gallery_id INT AUTO_INCREMENT PRIMARY KEY,
         title VARCHAR(150) NOT NULL,
