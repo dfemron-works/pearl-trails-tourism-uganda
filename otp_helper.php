@@ -19,9 +19,9 @@ function normalizeUgandaPhone(string $phone): string {
     return $clean;
 }
 
-function sendBrevoEmail(string $toEmail, string $subject, string $body): bool {
+function sendBrevoEmail(string $toEmail, string $subject, string $body): array {
     if (BREVO_API_KEY === '' || BREVO_SENDER_EMAIL === '') {
-        return false;
+        return ['ok' => false, 'reason' => 'Missing BREVO_API_KEY in Railway Variables'];
     }
 
     $payload = json_encode([
@@ -36,8 +36,8 @@ function sendBrevoEmail(string $toEmail, string $subject, string $body): bool {
         'textContent' => $body
     ]);
 
-    $endpoint = 'https://api.' . 'https://brevo.com';
-    $ch = curl_init($endpoint);
+    $url = 'https://' . 'https://brevo.com' . '/v3/smtp/email';
+    $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
@@ -52,9 +52,16 @@ function sendBrevoEmail(string $toEmail, string $subject, string $body): bool {
 
     $resp = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
     curl_close($ch);
 
-    return ($httpCode >= 200 && $httpCode < 300 && $resp !== false);
+    if ($httpCode >= 200 && $httpCode < 300 && $resp !== false) {
+        return ['ok' => true, 'reason' => 'Sent'];
+    }
+
+    $decoded = json_decode((string)$resp, true);
+    $errMsg = $decoded['message'] ?? ($curlErr ?: "HTTP $httpCode");
+    return ['ok' => false, 'reason' => $errMsg];
 }
 
 function sendVerificationCode(string $channel, string $recipient, string $code, string $purpose = 'Verification'): array {
@@ -62,13 +69,13 @@ function sendVerificationCode(string $channel, string $recipient, string $code, 
     $message = "Hello,\n\nYour Pearl Trails Tours & Travel Uganda Ltd $purpose code is: $code\n\nThis code is valid for 15 minutes. Do not share it with anyone.\n\nWarm regards,\nPearl Trails Tours & Travel Uganda Ltd\nPlot 14, Kampala-Jinja Highway, Nagojje, Mukono District";
 
     if ($channel === 'email') {
-        $sent = sendBrevoEmail($recipient, $subject, $message);
+        $res = sendBrevoEmail($recipient, $subject, $message);
         return [
-            'delivered' => $sent,
+            'delivered' => $res['ok'],
             'channel'   => 'Email',
-            'notice'    => $sent
+            'notice'    => $res['ok']
                 ? "A 6-digit $purpose code was sent to your email ($recipient). Please check your Inbox or Spam folder."
-                : "Email server in sandbox mode. Your 6-digit $purpose code for $recipient is: $code"
+                : "Email sandbox fallback (" . $res['reason'] . "). Your 6-digit $purpose code for $recipient is: $code"
         ];
     }
 
