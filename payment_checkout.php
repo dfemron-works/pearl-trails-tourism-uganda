@@ -118,8 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
         try {
             $pdo->beginTransaction();
 
-            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status) VALUES (?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending')");
-            $insPay->execute([$bookingId, $payAmountUsd, $paymentMethod, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $proofPath]);
+            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, user_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending')");
+            $insPay->execute([$bookingId, $userId, $payAmountUsd, $paymentMethod, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $proofPath]);
 
             $newPaidTotal = $totalPaidUsd + $payAmountUsd;
             $newStatus = ($newPaidTotal >= $totalCostUsd) ? 'Confirmed' : 'Pending';
