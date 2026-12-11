@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
                     $pdo,
                     'NEW_PAYMENT',
                     'INFO',
-                    "💳 Payment Submitted for Booking #$bookingId",
+                    "ðŸ’³ Payment Submitted for Booking #$bookingId",
                     "{$booking['tourist_name']} submitted $" . number_format($payAmountUsd, 2) . " via $paymentMethod (Ref: $txRef).",
                     'Checkout Portal'
                 );
@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
             $totalPaidUsd  = $newPaidTotal;
             $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
-            $success = "✅ Payment of " . formatPrice($payAmountUsd) . " submitted successfully! Reference: $txRef.";
+            $success = "âœ… Payment of " . formatPrice($payAmountUsd) . " submitted successfully! Reference: $txRef.";
         } catch (Exception $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -157,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
 <div class="container" style="max-width:860px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-        <h2 style="margin:0;">💳 Electronic Funds Transfer &amp; Mobile Wallet Checkout</h2>
+        <h2 style="margin:0;">ðŸ’³ Electronic Funds Transfer &amp; Mobile Wallet Checkout</h2>
         <a href="my_bookings.php" class="btn" style="background:#243b32; color:#f0fdf4;">&larr; Back to My Bookings</a>
     </div>
 
@@ -171,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
         <div style="background:rgba(0,245,155,0.14); border-left:4px solid #00f59b; color:#00f59b; padding:14px; border-radius:6px; margin-bottom:16px;">
             <strong><?= htmlspecialchars($success) ?></strong>
             <div style="margin-top:8px;">
-                <a href="voucher.php?booking_id=<?= $bookingId ?>" class="btn">🎟️ View / Print QR Boarding E-Ticket</a>
+                <a href="voucher.php?booking_id=<?= $bookingId ?>" class="btn">ðŸŽŸï¸ View / Print QR Boarding E-Ticket</a>
             </div>
         </div>
     <?php endif; ?>
@@ -262,15 +262,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
                 <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf">
 
                 <button type="submit" name="submit_payment" class="btn" style="width:100%; margin-top:16px;">
-                    ✅ Submit Payment &amp; Update Booking
+                    âœ… Submit Payment &amp; Update Booking
                 </button>
             </form>
         </div>
     <?php else: ?>
         <div class="card" style="background:#13201b; border:1px solid #00f59b; border-radius:12px; padding:20px; text-align:center;">
-            <h3 style="color:#00f59b; margin-top:0;">🎉 Booking Fully Paid / Submitted</h3>
+            <h3 style="color:#00f59b; margin-top:0;">ðŸŽ‰ Booking Fully Paid / Submitted</h3>
             <p style="color:var(--text-muted);">Your safari reservation is settled. You can print your official QR boarding pass below.</p>
-            <a href="voucher.php?booking_id=<?= $bookingId ?>" class="btn">🎟️ Open QR Boarding E-Ticket</a>
+            <a href="voucher.php?booking_id=<?= $bookingId ?>" class="btn">ðŸŽŸï¸ Open QR Boarding E-Ticket</a>
         </div>
     <?php endif; ?>
 </div>
