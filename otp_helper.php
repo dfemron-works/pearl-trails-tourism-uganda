@@ -1,11 +1,11 @@
-<?php
+﻿<?php
 // Uganda SMS Gateway Configuration (Africa's Talking)
 define('UG_SMS_API_URL', getenv('UG_SMS_API_URL') ?: '');
 define('UG_SMS_API_KEY', getenv('UG_SMS_API_KEY') ?: '');
 define('UG_SMS_USERNAME', getenv('UG_SMS_USERNAME') ?: 'sandbox');
 
 // Live Gmail SMTP Configuration (Set via Railway Variables)
-define('SMTP_HOST', getenv('SMTP_HOST') ?: 'https://gmail.com');
+define('SMTP_HOST', getenv('SMTP_HOST') ?: 'smtp.gmail.com');
 define('SMTP_PORT', (int)(getenv('SMTP_PORT') ?: 587));
 define('SMTP_USER', getenv('SMTP_USER') ?: '');
 define('SMTP_PASS', getenv('SMTP_PASS') ?: '');
@@ -128,3 +128,4 @@ function sendVerificationCode(string $channel, string $recipient, string $code, 
             : "SMS gateway in sandbox mode. Your 6-digit $purpose code for $recipient is: $code"
     ];
 }
+
