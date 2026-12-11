@@ -1,38 +1,37 @@
+
+```php
 <?php
-require 'db.php';
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'otp_helper.php';
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email']);
-    $pass = $_POST['password'];
+    $identifier = trim($_POST['identifier'] ?? '');
+    $password   = $_POST['password'] ?? '';
 
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
-
-    if ($user && password_verify($pass, $user['password_hash'])) {
-        if ($user['account_status'] === 'Suspended') {
-            $reason = !empty($user['flag_reason']) ? $user['flag_reason'] : 'Account suspended by System Administrator.';
-            $error = "Access Denied: Your account is suspended. Reason: " . $reason;
-        } else {
-            $_SESSION['user_id'] = $user['user_id'];
-            $_SESSION['full_name'] = $user['full_name'];
-            $_SESSION['role'] = $user['role'];
-            $_SESSION['account_status'] = $user['account_status'];
-            $_SESSION['flag_reason'] = $user['flag_reason'];
-
-            // Record Login Event for Hour/Day/Week/Month/Year Analytics
-            $loginLog = $pdo->prepare("INSERT INTO system_logs (event_type, user_id, page_url, ip_address) VALUES ('login', ?, 'login.php', ?)");
-            $loginLog->execute([
-                $user['user_id'],
-                $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
-            ]);
-
-            header("Location: " . ($user['role'] === 'admin' ? 'admin_dashboard.php' : 'index.php'));
-            exit;
-        }
+    if ($identifier === '' || $password === '') {
+        $error = "Please enter your Email or Mobile Phone Number and Password.";
     } else {
-        $error = "Invalid email or password.";
+        $normalizedPhone = normalizeUgandaPhone($identifier);
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? OR phone = ? OR phone = ? LIMIT 1");
+        $stmt->execute([strtolower($identifier), $identifier, $normalizedPhone]);
+        $user = $stmt->fetch();
+
+        if ($user && password_verify($password, $user['password_hash'])) {
+            if (($user['account_status'] ?? 'Active') !== 'Active') {
+                $error = "Your account is currently suspended. Contact Pearl Trails support.";
+            } else {
+                $_SESSION['user_id'] = $user['user_id'];
+                $_SESSION['full_name'] = $user['full_name'];
+                $_SESSION['role'] = $user['role'];
+                header("Location: " . ($user['role'] === 'admin' ? 'admin_dashboard.php' : 'index.php'));
+                exit;
+            }
+        } else {
+            $error = "Invalid Email/Phone or Password.";
+        }
     }
 }
 ?>
@@ -40,33 +39,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Login - Pearl Trails Uganda</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <?php include 'navbar.php'; ?>
 
-<div class="container" style="max-width:440px;">
-    <h2>System Login</h2>
-    <p style="color:var(--text-muted); margin-top:-6px;">Sign in to book safaris, manage itineraries, or access administrative controls.</p>
+<div class="container" style="max-width:460px;">
+    <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+        <h2 style="margin-top:0;">🔐 Member &amp; Tourist Login</h2>
+        <p style="color:var(--text-muted);">Sign in using your registered <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
 
-    <?php if ($error): ?>
-        <div class="alert error"><?= htmlspecialchars($error) ?></div>
-    <?php endif; ?>
+        <?php if (!empty($_GET['reset'])): ?>
+            <div style="background:rgba(0,245,155,0.12); border-left:4px solid #00f59b; color:#00f59b; padding:10px; border-radius:6px; margin-bottom:14px;">
+                ✅ Password updated successfully! You can now log in.
+            </div>
+        <?php endif; ?>
 
-    <form method="POST">
-        <label>Email Address</label>
-        <input type="email" name="email" placeholder="e.g., admin@pearltrails.ug" required>
+        <?php if ($error): ?>
+            <div style="background:rgba(255,77,77,0.15); border-left:4px solid #ff4d4d; color:#ff8080; padding:10px; border-radius:6px; margin-bottom:14px;">
+                <?= htmlspecialchars($error) ?>
+            </div>
+        <?php endif; ?>
 
-        <label>Password</label>
-        <input type="password" name="password" placeholder="Enter your password" required>
+        <form method="POST">
+            <label>Email Address or Mobile Phone Number *</label>
+            <input type="text" name="identifier" placeholder="e.g., name@gmail.com or 0772845910" required>
 
-        <button type="submit" style="width:100%; margin-top:6px;">Login to System</button>
-    </form>
+            <label>Password *</label>
+            <input type="password" name="password" placeholder="Enter your password" required>
 
-    <p style="margin-top:16px; text-align:center; font-size:14px;">
-        Don't have an account? <a href="register.php" style="color:var(--accent-neon); font-weight:bold;">Register here</a>
-    </p>
+            <div style="text-align:right; margin:6px 0 14px;">
+                <a href="forgot_password.php" style="color:#ffb703; font-weight:600; font-size:13.5px; text-decoration:none;">🔑 Forgot Password? Reset via Email or SMS</a>
+            </div>
+
+            <button type="submit" class="btn" style="width:100%;">Sign In</button>
+        </form>
+
+        <p style="margin-top:16px; text-align:center; font-size:14px;">
+            New to Pearl Trails Uganda? <a href="register.php" style="color:#00f59b; font-weight:bold;">Create an Account</a>
+        </p>
+    </div>
 </div>
+
+<?php include 'footer.php'; ?>
 </body>
 </html>
