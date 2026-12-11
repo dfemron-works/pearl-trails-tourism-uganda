@@ -118,8 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
         try {
             $pdo->beginTransaction();
 
-            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, amount_paid_usd, payment_method, transaction_ref, proof_file, payment_status) VALUES (?, ?, ?, ?, ?, 'Pending')");
-            $insPay->execute([$bookingId, $payAmountUsd, $paymentMethod, $txRef, $proofPath]);
+            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status) VALUES (?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending')");
+            $insPay->execute([$bookingId, $payAmountUsd, $paymentMethod, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $proofPath]);
 
             $newPaidTotal = $totalPaidUsd + $payAmountUsd;
             $newStatus = ($newPaidTotal >= $totalCostUsd) ? 'Confirmed' : 'Pending';
@@ -226,9 +226,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
             <div style="background:#0b1310; border-left:4px solid #00f59b; padding:12px 14px; border-radius:6px; margin-bottom:16px; font-size:13.5px; line-height:1.6;">
                 <strong style="color:#00f59b;">Official Payment Channels (Pearl Trails Tours &amp; Travel Uganda Ltd):</strong><br>
-                &bull; <strong>MTN MoMo Merchant Code:</strong> <code>482910</code> (Tel: +256 772 845 910)<br>
-                &bull; <strong>Airtel Money Merchant Code:</strong> <code>119402</code> (Tel: +256 752 845 910)<br>
-                &bull; <strong>Stanbic Bank Uganda (USD / UGX):</strong> Account No. <code>9030018472610</code> &bull; SWIFT: <code>SBICUGKX</code><br>
+                &bull; <strong>MTN MoMo Merchant Code:</strong> <code>482910</code> (Tel: +256 778100580)<br>
+                &bull; <strong>Airtel Money Merchant Code:</strong> <code>119402</code> (Tel: +256 705881755)<br>
+                &bull; <strong>Housing Finance Bank Uganda (USD / UGX):</strong> Account No. <code>1210000206626</code> &bull; SWIFT: <code>HFBUGKX</code><br>
                 &bull; <strong>Centenary Bank &amp; Housing Finance Bank Uganda:</strong> EFT / SWIFT Transfers Supported<br>
                 &bull; <strong>PayPal International:</strong> <code>payments@pearltrails.ug</code>
             </div>
