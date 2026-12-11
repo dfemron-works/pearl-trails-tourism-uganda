@@ -134,6 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
             $totalPaidUsd  = $newPaidTotal;
             $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
+            $success = "Payment of " . formatPrice($payAmountUsd) . " submitted successfully! Reference: $txRef.";
             $success = "âœ… Payment of " . formatPrice($payAmountUsd) . " submitted successfully! Reference: $txRef.";
         } catch (Exception $e) {
             if ($pdo->inTransaction()) {
