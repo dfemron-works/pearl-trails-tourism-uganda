@@ -1,63 +1,118 @@
 <?php
-require 'db.php';
-$msg = '';
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'otp_helper.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fullName      = trim($_POST['full_name']);
-    $dob           = $_POST['dob'];
-    $nationality   = trim($_POST['nationality']);
-    $idNumber      = strtoupper(trim($_POST['id_number']));
-    $gender        = $_POST['gender'];
-    $maritalStatus = trim($_POST['marital_status'] ?? '');
-    $email         = trim($_POST['email']);
-    $mobileContact = trim($_POST['mobile_contact']);
-    $officeLine    = trim($_POST['office_line'] ?? '');
-    $designation   = trim($_POST['designation']);
-    $pass          = $_POST['password'];
+$error = '';
+$success = '';
+$step = $_GET['step'] ?? 'form';
+$pendingUserId = (int)($_SESSION['pending_verify_user_id'] ?? 0);
 
-    if (strlen($pass) < 6) {
-        $msg = "Error: Password must be at least 6 characters.";
-    } elseif ($dob >= date('Y-m-d')) {
-        $msg = "Error: Date of birth must be in the past.";
-    } elseif ($idNumber === '') {
-        $msg = "Error: Please enter a valid NIN or Passport Number.";
+// Step B: Verify 6-Digit Registration OTP
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
+    $uid = (int)($_POST['user_id'] ?? $pendingUserId);
+    $enteredCode = trim($_POST['otp_code'] ?? '');
+
+    $stmt = $pdo->prepare("SELECT user_id, full_name, role, otp_code, otp_expires FROM users WHERE user_id = ?");
+    $stmt->execute([$uid]);
+    $u = $stmt->fetch();
+
+    if (!$u) {
+        $error = "Registration session not found. Please register again.";
+        $step = 'form';
+    } elseif ($u['otp_code'] !== $enteredCode || strtotime($u['otp_expires']) < time()) {
+        $error = "Invalid or expired 6-digit confirmation code. Please check and try again.";
+        $step = 'verify';
+        $pendingUserId = $uid;
     } else {
-        $hash = password_hash($pass, PASSWORD_DEFAULT);
-        try {
-            $stmt = $pdo->prepare("
-                INSERT INTO users (
-                    full_name, dob, nationality, id_number, gender, marital_status,
-                    email, mobile_contact, office_line, designation, password_hash, role
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'tourist')
-            ");
-            $stmt->execute([
+        $pdo->prepare("UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL WHERE user_id = ?")->execute([$uid]);
+        unset($_SESSION['pending_verify_user_id'], $_SESSION['otp_notice']);
+        $_SESSION['user_id'] = $u['user_id'];
+        $_SESSION['full_name'] = $u['full_name'];
+        $_SESSION['role'] = $u['role'];
+        header("Location: index.php?registered=1");
+        exit;
+    }
+}
+
+// Step A: Submit Registration Form
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
+    $fullName      = trim($_POST['full_name'] ?? '');
+    $dob           = trim($_POST['dob'] ?? '');
+    $nationality   = trim($_POST['nationality'] ?? 'Ugandan');
+    $idNumber      = trim($_POST['id_number'] ?? '');
+    $gender        = trim($_POST['gender'] ?? '');
+    $maritalStatus = trim($_POST['marital_status'] ?? '');
+    $regChoice     = $_POST['reg_choice'] ?? 'email';
+    $rawEmail      = trim($_POST['email'] ?? '');
+    $rawPhone      = normalizeUgandaPhone($_POST['phone'] ?? '');
+    $password      = $_POST['password'] ?? '';
+    $confirmPass   = $_POST['confirm_password'] ?? '';
+
+    $email = ($rawEmail !== '') ? strtolower($rawEmail) : null;
+    $phone = ($rawPhone !== '') ? $rawPhone : null;
+
+    if ($fullName === '' || $password === '') {
+        $error = "Full Name and Password are required.";
+    } elseif ($regChoice === 'email' && !$email) {
+        $error = "Please enter a valid Email Address to register with Email.";
+    } elseif ($regChoice === 'phone' && !$phone) {
+        $error = "Please enter a valid Mobile Phone Number to register with Phone.";
+    } elseif (!$email && !$phone) {
+        $error = "Please provide either an Email Address or a Mobile Phone Number.";
+    } elseif ($email && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email format (e.g., name@gmail.com).";
+    } elseif (strlen($password) < 6) {
+        $error = "Password must be at least 6 characters long.";
+    } elseif ($password !== $confirmPass) {
+        $error = "Passwords do not match.";
+    } else {
+        // Check duplicate Email only when Email is provided
+        if ($email) {
+            $chkEmail = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
+            $chkEmail->execute([$email]);
+            if ($chkEmail->fetch()) {
+                $error = "This email address is already registered. Please log in or reset your password.";
+            }
+        }
+        // Check duplicate Phone only when Phone is provided
+        if (!$error && $phone) {
+            $chkPhone = $pdo->prepare("SELECT user_id FROM users WHERE phone = ?");
+            $chkPhone->execute([$phone]);
+            if ($chkPhone->fetch()) {
+                $error = "This mobile phone number is already registered. Please log in or reset your password.";
+            }
+        }
+
+        if (!$error) {
+            $otpCode = (string)random_int(100000, 999999);
+            $otpExpires = date('Y-m-d H:i:s', strtotime('+15 minutes'));
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+
+            $ins = $pdo->prepare("INSERT INTO users (full_name, email, phone, dob, nationality, id_number, gender, marital_status, password_hash, role, otp_code, otp_expires, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'tourist', ?, ?, 0)");
+            $ins->execute([
                 $fullName,
-                $dob,
+                $email,
+                $phone,
+                $dob !== '' ? $dob : null,
                 $nationality,
                 $idNumber,
                 $gender,
-                $maritalStatus !== '' ? $maritalStatus : null,
-                $email,
-                $mobileContact,
-                $officeLine !== '' ? $officeLine : null,
-                $designation,
-                $hash
+                $maritalStatus,
+                $hash,
+                $otpCode,
+                $otpExpires
             ]);
 
-            // Trigger Real-Time Admin Alert for New Account Creation
-            triggerAdminAlert(
-                $pdo,
-                'NEW_ACCOUNT',
-                'INFO',
-                '🆕 New Account Registered',
-                "$fullName ($nationality, $email) opened a new client account.",
-                'Registration Form'
-            );
+            $newUserId = (int)$pdo->lastInsertId();
+            $target = ($regChoice === 'phone' && $phone) ? $phone : $email;
+            $channel = ($regChoice === 'phone' && $phone) ? 'phone' : 'email';
+            $dispatch = sendVerificationCode($channel, $target, $otpCode, 'Account Confirmation');
 
-            header("Location: login.php");
-            exit;
-        } catch (PDOException $e) {
-            $msg = "Error: Email address is already registered.";
+            $_SESSION['pending_verify_user_id'] = $newUserId;
+            $_SESSION['otp_notice'] = $dispatch['notice'];
+            $pendingUserId = $newUserId;
+            $step = 'verify';
         }
     }
 }
@@ -66,90 +121,128 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Register Account - Pearl Trails Uganda</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist &amp; Client Registration - Pearl Trails Uganda</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <?php include 'navbar.php'; ?>
 
-<div class="container" style="max-width: 760px;">
-    <h2>Tourist & Client Registration</h2>
-    <p style="color: var(--text-muted);">Complete your profile below to book safaris and manage itineraries.</p>
+<div class="container" style="max-width:760px;">
+    <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+        <h2 style="margin-top:0;">Tourist &amp; Client Registration</h2>
+        <p style="color:var(--text-muted);">Register using your existing <strong>Email Address</strong> or <strong>Mobile Phone Number</strong> to book safaris and manage itineraries.</p>
 
-    <?php if ($msg): ?>
-        <div class="alert error"><?= htmlspecialchars($msg) ?></div>
-    <?php endif; ?>
-
-    <form method="POST">
-        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-            <div>
-                <label>Full Names *</label>
-                <input type="text" name="full_name" placeholder="e.g., Akello Grace" required>
+        <?php if ($error): ?>
+            <div style="background:rgba(255,77,77,0.15); border-left:4px solid #ff4d4d; color:#ff8080; padding:12px; border-radius:6px; margin-bottom:16px;">
+                <?= htmlspecialchars($error) ?>
             </div>
+        <?php endif; ?>
 
-            <div>
-                <label>Date of Birth *</label>
-                <input type="date" name="dob" max="<?= date('Y-m-d', strtotime('-16 years')) ?>" required>
+        <?php if ($step === 'verify' && $pendingUserId > 0): ?>
+            <div style="background:rgba(0,245,155,0.12); border-left:4px solid #00f59b; color:#00f59b; padding:12px; border-radius:6px; margin-bottom:16px;">
+                <?= htmlspecialchars($_SESSION['otp_notice'] ?? 'Enter the 6-digit confirmation code sent to your contact.') ?>
             </div>
+            <form method="POST">
+                <input type="hidden" name="user_id" value="<?= $pendingUserId ?>">
+                <label><strong>Enter 6-Digit Confirmation Code *</strong></label>
+                <input type="text" name="otp_code" maxlength="6" pattern="[0-9]{6}" placeholder="e.g., 482910" required style="font-size:20px; letter-spacing:4px; text-align:center;">
+                <button type="submit" name="verify_otp" class="btn" style="width:100%; margin-top:12px;">✅ Confirm &amp; Activate Account</button>
+            </form>
+        <?php else: ?>
+            <form method="POST">
+                <div style="background:#0b1310; border:1px solid var(--border-color); padding:12px; border-radius:8px; margin-bottom:16px;">
+                    <label style="display:block; margin-bottom:8px; color:#ffb703;"><strong>Choose Registration &amp; Verification Method *</strong></label>
+                    <label style="margin-right:18px; cursor:pointer;">
+                        <input type="radio" name="reg_choice" value="email" checked onclick="toggleRegMethod('email')"> 📧 Register with Email Address
+                    </label>
+                    <label style="cursor:pointer;">
+                        <input type="radio" name="reg_choice" value="phone" onclick="toggleRegMethod('phone')"> 📱 Register with Mobile Phone Number
+                    </label>
+                </div>
 
-            <div>
-                <label>Nationality *</label>
-                <input type="text" name="nationality" value="Ugandan" required>
-            </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+                    <div>
+                        <label>Full Names *</label>
+                        <input type="text" name="full_name" placeholder="e.g., Akello Grace" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label>Date of Birth</label>
+                        <input type="date" name="dob" value="<?= htmlspecialchars($_POST['dob'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label>Nationality</label>
+                        <input type="text" name="nationality" value="<?= htmlspecialchars($_POST['nationality'] ?? 'Ugandan') ?>">
+                    </div>
+                    <div>
+                        <label>NIN Number or Passport Number</label>
+                        <input type="text" name="id_number" placeholder="e.g., CM95012345678A or B1234567" value="<?= htmlspecialchars($_POST['id_number'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label>Gender</label>
+                        <select name="gender">
+                            <option value="">-- Select Gender --</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Marital Status (Optional)</label>
+                        <select name="marital_status">
+                            <option value="">-- Optional --</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                        </select>
+                    </div>
+                                     <div>
+                        <label id="emailLabel">Email Address *</label>
+                        <input type="email" id="emailInput" name="email" placeholder="e.g., name@gmail.com" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label id="phoneLabel">Mobile Contact (Optional)</label>
+                        <input type="text" id="phoneInput" name="phone" placeholder="e.g., 0772845910 or +256772845910" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label>Create Password *</label>
+                        <input type="password" name="password" placeholder="Minimum 6 characters" required>
+                    </div>
+                    <div>
+                        <label>Confirm Password *</label>
+                        <input type="password" name="confirm_password" placeholder="Re-enter password" required>
+                    </div>
+                </div>
 
-            <div>
-                <label>NIN Number or Passport Number *</label>
-                <input type="text" name="id_number" placeholder="e.g., CM95012345678A or B1234567" required>
-            </div>
+                <button type="submit" name="register_user" class="btn" style="width:100%; margin-top:16px;">📩 Send Confirmation Code &amp; Register</button>
+            </form>
 
-            <div>
-                <label>Gender *</label>
-                <select name="gender" required>
-                    <option value="">-- Select Gender --</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Prefer not to say">Prefer not to say</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Marital Status (Optional)</label>
-                <select name="marital_status">
-                    <option value="">-- Optional --</option>
-                    <option value="Single">Single</option>
-                    <option value="Married">Married</option>
-                    <option value="Divorced">Divorced</option>
-                    <option value="Widowed">Widowed</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Email Address *</label>
-                <input type="email" name="email" placeholder="name@example.com" required>
-            </div>
-
-            <div>
-                <label>Mobile Contact *</label>
-                <input type="tel" name="mobile_contact" placeholder="e.g., +256 772 123456" required>
-            </div>
-
-            <div>
-                <label>Office Line (Optional)</label>
-                <input type="tel" name="office_line" placeholder="e.g., +256 414 123456">
-            </div>
-
-            <div>
-                <label>Designation / Occupation *</label>
-                <input type="text" name="designation" placeholder="e.g., Software Engineer / Lecturer / Tourist" required>
-            </div>
-        </div>
-
-        <label>Create Password (minimum 6 characters) *</label>
-        <input type="password" name="password" minlength="6" required>
-
-        <button type="submit" style="width:100%; margin-top:8px;">Complete Registration</button>
-    </form>
+            <p style="margin-top:16px; text-align:center; font-size:14px;">
+                Already have an account? <a href="login.php" style="color:#00f59b; font-weight:bold;">Login Here</a> &bull;
+                <a href="forgot_password.php" style="color:#ffb703;">🔑 Forgot Password?</a>
+            </p>
+        <?php endif; ?>
+    </div>
 </div>
+
+<script>
+function toggleRegMethod(mode) {
+    const emailLabel = document.getElementById('emailLabel');
+    const phoneLabel = document.getElementById('phoneLabel');
+    const emailInput = document.getElementById('emailInput');
+    const phoneInput = document.getElementById('phoneInput');
+    if (mode === 'phone') {
+        phoneLabel.textContent = 'Mobile Contact *';
+        emailLabel.textContent = 'Email Address (Optional)';
+        phoneInput.required = true;
+        emailInput.required = false;
+    } else {
+        emailLabel.textContent = 'Email Address *';
+        phoneLabel.textContent = 'Mobile Contact (Optional)';
+        emailInput.required = true;
+        phoneInput.required = false;
+    }
+}
+</script>
+
+<?php include 'footer.php'; ?>
 </body>
 </html>
-
