@@ -220,9 +220,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
             <div style="background:#0b1310; border-left:4px solid #00f59b; padding:12px 14px; border-radius:6px; margin-bottom:16px; font-size:13.5px; line-height:1.6;">
                 <strong style="color:#00f59b;">Official Payment Channels (Pearl Trails Tours &amp; Travel Uganda Ltd):</strong><br>
-                &bull; <strong>MTN MoMo Merchant Code:</strong> <code>482910</code> (Tel: +256 772 845 910)<br>
-                &bull; <strong>Airtel Money Merchant Code:</strong> <code>119402</code> (Tel: +256 752 845 910)<br>
-                &bull; <strong>Stanbic Bank Uganda (USD / UGX):</strong> Account No. <code>9030018472610</code> &bull; SWIFT: <code>SBICUGKX</code><br>
+                &bull; <strong>MTN MoMo Merchant Code:</strong> <code>482910</code> (Tel: +256 778100580)<br>
+                &bull; <strong>Airtel Money Merchant Code:</strong> <code>119402</code> (Tel: +256 705881755)<br>
+                &bull; <strong>Housing Finance Bank Uganda (USD / UGX):</strong> Account No. <code>1210000206626</code> &bull; SWIFT: <code>HFBUGKX</code><br>
                 &bull; <strong>PayPal International:</strong> <code>payments@pearltrails.ug</code>
             </div>
 
@@ -246,6 +246,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
                     <option value="MTN Mobile Money Uganda">MTN Mobile Money Uganda</option>
                     <option value="Airtel Money Uganda">Airtel Money Uganda</option>
                     <option value="Stanbic Bank EFT / Wire Transfer">Stanbic Bank EFT / Wire Transfer</option>
+                    <option value="Centenary Bank EFT / Wire Transfer">Centenary Bank EFT / Wire Transfer</option>
+                    <option value="Housing Finance Bank EFT / Wire Transfer">Housing Finance Bank EFT / Wire Transfer</option>
                     <option value="PayPal International">PayPal International</option>
                     <option value="Visa / Mastercard Gateway">Visa / Mastercard Gateway</option>
                 </select>
