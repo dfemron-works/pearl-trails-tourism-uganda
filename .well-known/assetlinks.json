@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.railway.up.pearl_trails_tourism_uganda_production_54d2811c.twa",
+        "sha256_cert_fingerprints": ["6B:F5:8E:99:FE:FC:DD:86:87:CD:56:D3:D8:D5:76:AE:DC:78:F2:5D:29:CF:A7:02:35:89:A4:86:C0:61:80:D9"]
+      }
+    }]
