@@ -9,8 +9,6 @@
   "orientation": "any",
   "background_color": "#0b1310",
   "theme_color": "#00f59b",
-  "categories": ["travel", "navigation", "business"],
-  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",
@@ -23,41 +21,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Browse Safari Packages",
-      "short_name": "Safaris",
-      "url": "/index.php",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Live GIS Safari Map",
-      "short_name": "Safari Map",
-      "url": "/safari_map.php",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/uploads/safari_1794917802_482.png",
-      "sizes": "800x600",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Pearl Trails Uganda Safari Packages & Lodges"
     }
   ]
 }
