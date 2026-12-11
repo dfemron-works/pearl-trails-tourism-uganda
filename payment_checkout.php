@@ -207,13 +207,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
             </div>
         </div>
     </div>
-
-    <?php if ($balanceDueUsd > 0): ?>
-        <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:20px;">
-            <h3 style="margin-top:0;">Complete Payment Submission</h3>
-
-            <div style="background:#0b1310; border-left:4px solid #00f59b; padding:12px 14px; border-radius:6px; margin-bottom:16px; font-size:13.5px; line-height:1.6;">
-                <strong style="color:#00f59b;">Official Payment Channels (Pearl Trails Tours &amp; Travel Uganda Ltd):</strong><br>
     <?php if ($balanceDueUsd > 0): ?>
         <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:20px;">
             <h3 style="margin-top:0;">Complete Payment Submission</h3>
