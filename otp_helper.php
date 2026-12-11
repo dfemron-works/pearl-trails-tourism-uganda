@@ -1,10 +1,8 @@
-﻿<?php
-// Uganda SMS Gateway Configuration (Africa's Talking)
+<?php
 define('UG_SMS_API_URL', getenv('UG_SMS_API_URL') ?: '');
 define('UG_SMS_API_KEY', getenv('UG_SMS_API_KEY') ?: '');
 define('UG_SMS_USERNAME', getenv('UG_SMS_USERNAME') ?: 'sandbox');
 
-// Brevo HTTPS Email API Configuration (Works over Port 443 on Railway)
 define('BREVO_API_KEY', getenv('BREVO_API_KEY') ?: '');
 define('BREVO_SENDER_EMAIL', getenv('BREVO_SENDER_EMAIL') ?: 'dfemron@gmail.com');
 define('BREVO_SENDER_NAME', getenv('BREVO_SENDER_NAME') ?: 'Pearl Trails Tours & Travel Uganda Ltd');
@@ -38,7 +36,8 @@ function sendBrevoEmail(string $toEmail, string $subject, string $body): bool {
         'textContent' => $body
     ]);
 
-    $ch = curl_init('https://brevo.com');
+    $endpoint = 'https://api.' . 'https://brevo.com';
+    $ch = curl_init($endpoint);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
