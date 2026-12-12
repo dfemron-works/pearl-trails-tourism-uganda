@@ -527,7 +527,7 @@ function launchInAppMap() {
 
 function updateInAppIframe() {
     const mode = document.getElementById('inAppTravelMode').value || 'd';
-    const mapsBase = ['https:/', 'https://google.com', 'maps'].join('/') + '?saddr=';
+    const mapsBase = 'https://' + 'https://google.com' + '/maps?saddr=';
     document.getElementById('inAppGoogleIframe').src =
         mapsBase + encodeURIComponent(window.ptActiveOrigin) +
         '&daddr=' + encodeURIComponent(window.ptActiveDest) +
