@@ -24,12 +24,12 @@ if (file_exists(__DIR__ . '/chat_widget.php')) {
 <link rel="apple-touch-icon" href="https://flaticon.com">
 
 <div id="offlineStatusBanner" style="display:none; position:fixed; top:0; left:0; width:100%; background:#ffb703; color:#0b1310; text-align:center; font-weight:bold; font-size:13px; padding:5px; z-index:9999;">
-    📡 Offline Park Mode Active — Viewing Cached Safari Maps, Packages &amp; E-Tickets
+    ðŸ“¡ Offline Park Mode Active â€” Viewing Cached Safari Maps, Packages &amp; E-Tickets
 </div>
 
 <!-- Floating One-Click App Installer for Laptops, Tablets & Smartphones -->
 <button type="button" id="installPwaAppBtn" class="no-print" style="display:none; position:fixed; bottom:20px; right:20px; background:#ffb703; color:#0b1310; border:none; border-radius:30px; padding:12px 18px; font-weight:800; font-size:13.5px; cursor:pointer; box-shadow:0 6px 20px rgba(255,183,3,0.45); z-index:2300;">
-    📲 Install Pearl Trails App
+    ðŸ“² Install Pearl Trails App
 </button>
 
 <script>
@@ -77,3 +77,9 @@ updateNetworkBanner();
 </script>
 </body>
 </html>
+
+<script>
+if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, null, window.location.href);
+}
+</script>
