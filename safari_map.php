@@ -111,7 +111,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="btnUndoPin" class="btn btn-edit"> &#8634; Undo Last Pin</button>
             <button type="button" id="btnClearPins" class="btn btn-danger"> Clear Route</button>
-            <button type="button" id="googleMapsExternalBtn" class="btn" onclick="launchInAppMap()">&#128506; Open Live Google Maps (In-App)</button>
+            <button type="button" id="googleMapsExternalBtn" class="btn" onclick="window.openLiveSafariModal()">&#128506; Open Live Google Maps (In-App)</button>
         </div>
     </div>
 
@@ -465,28 +465,19 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 });
 </script>
 
-<!-- In-App Live Google Maps Navigation Modal -->
-<div id="inAppMapModal" style="display:none; position:fixed; inset:0; background:rgba(5,12,9,0.92); z-index:99999; align-items:center; justify-content:center; padding:14px;">
-    <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:980px; height:85vh; display:flex; flex-direction:column; overflow:hidden;">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
-            <strong id="inAppMapTitle" style="color:#00f59b;">&#128506; Live Google Maps Route Navigation</strong>
-            <div style="display:flex; gap:8px; align-items:center;">
-                <select id="inAppTravelMode" onchange="ptRefreshGoogleIframe()" style="margin:0; padding:6px 10px; font-size:13px;">
-                    <option value="d">4x4 Safari Driving</option>
-                    <option value="w">Walking / Trekking</option>
-                </select>
-                <button type="button" onclick="ptCloseGoogleModal()" class="btn btn-danger" style="padding:6px 12px;">Close Map</button>
-            </div>
-        </div>
-        <iframe id="inAppGoogleIframe" src="about:blank" style="width:100%; flex:1; border:0;" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    </div>
-</div>
+
+
+<?php include 'footer.php'; ?>
+</body>
+</html>
+
 
 <script>
-window.ptCurrentOrigin = '0.4321,32.8794';
-window.ptCurrentDest   = '0.53149,32.85629';
+window.openLiveSafariModal = function() {
+    let origin = '0.4321,32.8794';
+    let dest   = '0.53149,32.85629';
+    let label  = 'Uganda Safari Live Route';
 
-function ptExtractRoutePoints() {
     const pools = [
         typeof routePins !== 'undefined' ? routePins : null,
         typeof pins !== 'undefined' ? pins : null,
@@ -496,64 +487,58 @@ function ptExtractRoutePoints() {
     for (let i = 0; i < pools.length; i++) {
         const arr = pools[i];
         if (Array.isArray(arr) && arr.length >= 2) {
-            const a = arr[0];
-            const b = arr[arr.length - 1];
-            const oLat = a.lat !== undefined ? a.lat : a[0];
-            const oLng = a.lng !== undefined ? a.lng : (a.lon !== undefined ? a.lon : a[1]);
-            const dLat = b.lat !== undefined ? b.lat : b[0];
-            const dLng = b.lng !== undefined ? b.lng : (b.lon !== undefined ? b.lon : b[1]);
+            const a = arr[0], b = arr[arr.length - 1];
+            const oLat = a.lat ?? a[0], oLng = a.lng ?? a.lon ?? a[1];
+            const dLat = b.lat ?? b[0], dLng = b.lng ?? b.lon ?? b[1];
             if (oLat && oLng && dLat && dLng) {
-                return {
-                    origin: oLat + ',' + oLng,
-                    dest: dLat + ',' + dLng,
-                    label: (a.name || 'Start') + ' to ' + (b.name || 'Destination')
-                };
+                origin = oLat + ',' + oLng;
+                dest   = dLat + ',' + dLng;
+                label  = (a.name || 'Start') + ' to ' + (b.name || 'Destination');
+                break;
             }
         }
     }
-    return {
-        origin: window.ptRouteOrigin || '0.4321,32.8794',
-        dest: window.ptRouteDest || '0.53149,32.85629',
-        label: 'Uganda Safari Live Route'
-    };
-}
 
-function launchInAppMap() {
-    const r = ptExtractRoutePoints();
-    window.ptCurrentOrigin = r.origin;
-    window.ptCurrentDest   = r.dest;
-    const titleEl = document.getElementById('inAppMapTitle');
-    if (titleEl) titleEl.innerHTML = '&#128506; Live Google Maps: ' + r.label;
-    ptRefreshGoogleIframe();
-    document.getElementById('inAppMapModal').style.display = 'flex';
-}
+    let modal = document.getElementById('inAppMapModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'inAppMapModal';
+        modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(5,12,9,0.92); z-index:999999; align-items:center; justify-content:center; padding:14px;';
+        modal.innerHTML = `
+            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:980px; height:85vh; display:flex; flex-direction:column; overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
+                    <strong id="inAppMapTitle" style="color:#00f59b;"></strong>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <select id="inAppTravelMode" style="margin:0; padding:6px 10px; font-size:13px;">
+                            <option value="d">4x4 Safari Driving</option>
+                            <option value="w">Walking / Trekking</option>
+                        </select>
+                        <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px;">Close Map</button>
+                    </div>
+                </div>
+                <iframe id="inAppGoogleIframe" src="about:blank" style="width:100%; flex:1; border:0;" allowfullscreen loading="lazy"></iframe>
+            </div>`;
+        document.body.appendChild(modal);
 
-function ptRefreshGoogleIframe() {
-    const mode = document.getElementById('inAppTravelMode').value || 'd';
-    const domain = 'maps.' + 'google.com';
-    const src = 'https://' + domain + '/maps?saddr=' +
-        encodeURIComponent(window.ptCurrentOrigin) +
-        '&daddr=' + encodeURIComponent(window.ptCurrentDest) +
-        '&dirflg=' + mode + '&output=embed';
-    document.getElementById('inAppGoogleIframe').src = src;
-}
-
-function ptCloseGoogleModal() {
-    document.getElementById('inAppMapModal').style.display = 'none';
-    document.getElementById('inAppGoogleIframe').src = 'about:blank';
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const btn = document.getElementById('googleMapsExternalBtn');
-    if (btn) {
-        btn.onclick = function(e) {
-            e.preventDefault();
-            launchInAppMap();
+        document.getElementById('closeInAppMapBtn').onclick = function() {
+            modal.style.display = 'none';
+            document.getElementById('inAppGoogleIframe').src = 'about:blank';
+        };
+        document.getElementById('inAppTravelMode').onchange = function() {
+            window.loadSafariMapFrame(origin, dest, this.value);
         };
     }
-});
-</script>
 
-<?php include 'footer.php'; ?>
-</body>
-</html>
+    document.getElementById('inAppMapTitle').innerHTML = '&#128506; Live Google Maps: ' + label;
+    modal.style.display = 'flex';
+    window.loadSafariMapFrame(origin, dest, document.getElementById('inAppTravelMode').value || 'd');
+};
+
+window.loadSafariMapFrame = function(origin, dest, mode) {
+    const host = ['https:/', 'https://google.com', 'maps'].join('/');
+    document.getElementById('inAppGoogleIframe').src =
+        host + '?saddr=' + encodeURIComponent(origin) +
+        '&daddr=' + encodeURIComponent(dest) +
+        '&dirflg=' + mode + '&output=embed';
+};
+</script>
