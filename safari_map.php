@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_custom_route']))
             $pdo,
             'USER_INQUIRY',
             'INFO',
-            "🗺️ Custom Map Route Booked (#$newBookingId)",
+            "ðŸ—ºï¸ Custom Map Route Booked (#$newBookingId)",
             "{$_SESSION['full_name']} mapped a {$totalKm} km ({$fieldDays}-day) route for {$pkg['title']}.",
             'Live Safari Map'
         );
@@ -105,13 +105,13 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
         <div>
-            <h2 style="margin:0;">🗺️ Live Safari Route Planner, Pin-Drop Map &amp; Hire Cost Calculator</h2>
+            <h2 style="margin:0;">ðŸ—ºï¸ Live Safari Route Planner, Pin-Drop Map &amp; Hire Cost Calculator</h2>
             <p style="color:var(--text-muted); margin:4px 0 0;">Click anywhere on the map to drop pins or click saved Hotels, Tour Sites, Camping &amp; Landing Sites to calculate distances, hours, field days &amp; vehicle hire cost.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="btnUndoPin" class="btn btn-edit">↩ Undo Last Pin</button>
-            <button type="button" id="btnClearPins" class="btn btn-danger">🗑️ Clear Route</button>
-            <a id="googleMapsExternalBtn" href="https://google.com" target="_blank" class="btn">↗ Open in Google Maps</a>
+            <button type="button" id="btnUndoPin" class="btn btn-edit">â†© Undo Last Pin</button>
+            <button type="button" id="btnClearPins" class="btn btn-danger">ðŸ—‘ï¸ Clear Route</button>
+            <a id="googleMapsExternalBtn" href="https://google.com" target="_blank" class="btn">â†— Open in Google Maps</a>
         </div>
     </div>
 
@@ -121,7 +121,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
 
     <!-- Saved Waypoints Quick-Add Bar -->
     <div class="card" style="margin-bottom:14px; padding:12px 16px;">
-        <strong style="color:var(--accent-neon); font-size:13px;">📍 Quick-Add Official Waypoints (Hotels, Tour Sites, Camping &amp; Landing Sites):</strong>
+        <strong style="color:var(--accent-neon); font-size:13px;">ðŸ“ Quick-Add Official Waypoints (Hotels, Tour Sites, Camping &amp; Landing Sites):</strong>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
             <?php foreach ($waypoints as $wp): ?>
                 <button type="button"
@@ -151,7 +151,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:20px;">
         <!-- Point-to-Point Route Breakdown -->
         <div class="card">
-            <h3 style="margin-top:0; color:var(--accent-neon);">📌 Point-to-Point Route Legs &amp; Distances</h3>
+            <h3 style="margin-top:0; color:var(--accent-neon);">ðŸ“Œ Point-to-Point Route Legs &amp; Distances</h3>
             <ul class="leg-list" id="routeLegsList">
                 <li style="color:var(--text-muted);">Click on the map or select a waypoint above to start mapping your route.</li>
             </ul>
@@ -159,7 +159,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
 
         <!-- Book Custom Mapped Tour -->
         <div class="card">
-            <h3 style="margin-top:0; color:var(--accent-neon);">🚙 Book This Mapped Route &amp; Vehicle Hire</h3>
+            <h3 style="margin-top:0; color:var(--accent-neon);">ðŸš™ Book This Mapped Route &amp; Vehicle Hire</h3>
             <form method="POST">
                 <input type="hidden" name="total_distance_km" id="inputTotalKm" value="0">
                 <input type="hidden" name="total_travel_hours" id="inputTotalHours" value="0">
@@ -297,7 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         ctx.fillStyle = '#00f59b';
         ctx.font = 'bold 14px Arial';
-        ctx.fillText('PEARL TRAILS UGANDA — INTERACTIVE GPS ROUTE PLOTTER (Click Anywhere to Drop Pin)', 18, 26);
+        ctx.fillText('PEARL TRAILS UGANDA â€” INTERACTIVE GPS ROUTE PLOTTER (Click Anywhere to Drop Pin)', 18, 26);
 
         function toXY(lat, lng) {
             var x = ((lng - 29.5) / 5.5) * canvas.width;
