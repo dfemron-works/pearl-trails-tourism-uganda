@@ -457,6 +457,62 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!map) drawOfflineCanvas();
 });
 </script>
+<!-- In-App Live Google Maps Navigation Modal -->
+<div id="inAppMapModal" style="display:none; position:fixed; inset:0; background:rgba(5,12,9,0.88); z-index:9999; align-items:center; justify-content:center; padding:14px;">
+    <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:980px; height:84vh; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#0b1310; border-bottom:1px solid #243b32;">
+            <strong id="inAppMapTitle" style="color:#00f59b;">Live Safari Route Navigation</strong>
+            <div style="display:flex; gap:8px;">
+                <select id="inAppTravelMode" onchange="refreshInAppRoute()" style="margin:0; padding:5px 8px; font-size:13px;">
+                    <option value="d">Driving (4x4 Safari)</option>
+                    <option value="w">Walking / Trekking</option>
+                </select>
+                <button type="button" onclick="closeInAppGoogleMap()" class="btn btn-danger" style="padding:6px 12px;">Close Map</button>
+            </div>
+        </div>
+        <iframe id="inAppGoogleIframe" src="about:blank" style="width:100%; flex:1; border:0;" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+</div>
+
+<script>
+let currentRouteState = { oLat: 0.4321, oLng: 32.8794, dLat: 0.53149, dLng: 32.85629, title: 'Uganda Safari Route' };
+
+function openInAppGoogleMap(originLat, originLng, destLat, destLng, placeTitle) {
+    // Fallback to Pearl Trails Head Office (Nagojje, Mukono) if origin is missing/undefined
+    const validOLat = (originLat !== undefined && originLat !== null && !isNaN(parseFloat(originLat))) ? parseFloat(originLat) : 0.432100;
+    const validOLng = (originLng !== undefined && originLng !== null && !isNaN(parseFloat(originLng))) ? parseFloat(originLng) : 32.879400;
+    const validDLat = parseFloat(destLat);
+    const validDLng = parseFloat(destLng);
+
+    if (isNaN(validDLat) || isNaN(validDLng)) {
+        alert('Please select a destination waypoint on the map first.');
+        return;
+    }
+
+    currentRouteState = {
+        oLat: validOLat,
+        oLng: validOLng,
+        dLat: validDLat,
+        dLng: validDLng,
+        title: placeTitle || 'Uganda Safari Route'
+    };
+
+    document.getElementById('inAppMapTitle').textContent = 'Live Google Maps Route: ' + currentRouteState.title;
+    refreshInAppRoute();
+    document.getElementById('inAppMapModal').style.display = 'flex';
+}
+
+function refreshInAppRoute() {
+    const mode = document.getElementById('inAppTravelMode').value || 'd';
+    const embedUrl = `https://google.com{currentRouteState.oLat},${currentRouteState.oLng}&daddr=${currentRouteState.dLat},${currentRouteState.dLng}&dirflg=${mode}&output=embed`;
+    document.getElementById('inAppGoogleIframe').src = embedUrl;
+}
+
+function closeInAppGoogleMap() {
+    document.getElementById('inAppMapModal').style.display = 'none';
+    document.getElementById('inAppGoogleIframe').src = 'about:blank';
+}
+</script>
 <?php include 'footer.php'; ?>
 </body>
 </html>
