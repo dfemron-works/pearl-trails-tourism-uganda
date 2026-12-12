@@ -474,29 +474,74 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 
 
 
-<script>
-window.openLiveSafariModal = function() {
-    let origin = window.ptRouteOrigin || '0.4321,32.8794';
-    let dest   = window.ptRouteDest   || '0.53149,32.85629';
-    let label  = 'Uganda Safari Live Route';
 
-    // Read coordinates directly from Leaflet map markers if present on the page
-    if (typeof map !== 'undefined' && map && typeof map.eachLayer === 'function') {
-        const markerCoords = [];
+
+<script>
+// Document-level delegation ensures the button ALWAYS works even after route DOM updates
+document.addEventListener('click', function(e) {
+    const trigger = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
+    if (trigger) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openLiveSafariModal(
+            trigger.getAttribute('data-origin') || '',
+            trigger.getAttribute('data-dest') || '',
+            trigger.getAttribute('data-label') || ''
+        );
+    }
+}, true);
+
+window.resolveSafariRoutePoints = function(explicitOrigin, explicitDest, explicitLabel) {
+    let origin = explicitOrigin || window.ptRouteOrigin || '0.4321,32.8794';
+    let dest   = explicitDest   || window.ptRouteDest   || '';
+    let label  = explicitLabel  || 'Uganda Safari Live Route';
+
+    // 1. Check Leaflet Polylines (exact mapped route path) and Markers
+    if (!explicitDest && typeof map !== 'undefined' && map && typeof map.eachLayer === 'function') {
+        let polyPoints = [];
+        let markerPoints = [];
+
         map.eachLayer(function(layer) {
-            if (layer && typeof layer.getLatLng === 'function' && !(layer instanceof L.Polygon)) {
+            if (layer && typeof layer.getLatLngs === 'function' && !(layer instanceof L.Polygon)) {
+                const latlngs = layer.getLatLngs();
+                const flat = Array.isArray(latlngs[0]) ? latlngs.flat() : latlngs;
+                if (flat && flat.length >= 2) {
+                    polyPoints = flat.map(ll => ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
+                }
+            } else if (layer && typeof layer.getLatLng === 'function') {
                 const ll = layer.getLatLng();
                 if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number') {
-                    markerCoords.push(ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
+                    markerPoints.push(ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
                 }
             }
         });
-        if (markerCoords.length >= 2) {
-            origin = markerCoords[0];
-            dest   = markerCoords[markerCoords.length - 1];
-            label  = 'Mapped Safari Route (' + markerCoords.length + ' Waypoints)';
+
+        const activePts = polyPoints.length >= 2 ? polyPoints : markerPoints;
+        if (activePts.length >= 2) {
+            origin = activePts[0];
+            dest   = activePts[activePts.length - 1];
+            label  = 'Mapped Safari Route (' + activePts.length + ' Waypoints)';
+            return { origin, dest, label };
         }
     }
+
+    // 2. Check Booked Tour Package / Destination query string or page heading
+    if (!dest) {
+        const params = new URLSearchParams(window.location.search);
+        const bookedDest = params.get('destination') || params.get('park') || params.get('route');
+        if (bookedDest) {
+            dest  = bookedDest + ', Uganda';
+            label = 'Booked Safari Route: ' + bookedDest;
+            return { origin, dest, label };
+        }
+        dest = '0.53149,32.85629';
+    }
+
+    return { origin, dest, label };
+};
+
+window.openLiveSafariModal = function(explicitOrigin, explicitDest, explicitLabel) {
+    const route = window.resolveSafariRoutePoints(explicitOrigin, explicitDest, explicitLabel);
 
     let modal = document.getElementById('inAppMapModal');
     if (!modal) {
@@ -526,12 +571,12 @@ window.openLiveSafariModal = function() {
     }
 
     document.getElementById('inAppTravelMode').onchange = function() {
-        window.loadSafariMapFrame(origin, dest, this.value);
+        window.loadSafariMapFrame(route.origin, route.dest, this.value);
     };
 
-    document.getElementById('inAppMapTitle').innerHTML = '&#128506; Live Google Maps: ' + label;
+    document.getElementById('inAppMapTitle').innerHTML = '&#128506; Live Google Maps: ' + route.label;
     modal.style.display = 'flex';
-    window.loadSafariMapFrame(origin, dest, document.getElementById('inAppTravelMode').value || 'd');
+    window.loadSafariMapFrame(route.origin, route.dest, document.getElementById('inAppTravelMode').value || 'd');
 };
 
 window.loadSafariMapFrame = function(origin, dest, mode) {
