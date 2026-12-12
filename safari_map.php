@@ -476,115 +476,313 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 
 
 
+
+
 <script>
-// Document-level delegation ensures the button ALWAYS works even after route DOM updates
+// 1. Intercept clicks on #googleMapsExternalBtn or any [data-live-google-map] trigger
 document.addEventListener('click', function(e) {
     const trigger = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
     if (trigger) {
         e.preventDefault();
         e.stopPropagation();
         window.openLiveSafariModal(
-            trigger.getAttribute('data-origin') || '',
             trigger.getAttribute('data-dest') || '',
             trigger.getAttribute('data-label') || ''
         );
     }
 }, true);
 
-window.resolveSafariRoutePoints = function(explicitOrigin, explicitDest, explicitLabel) {
-    let origin = explicitOrigin || window.ptRouteOrigin || '0.4321,32.8794';
-    let dest   = explicitDest   || window.ptRouteDest   || '';
-    let label  = explicitLabel  || 'Uganda Safari Live Route';
-
-    // 1. Check Leaflet Polylines (exact mapped route path) and Markers
-    if (!explicitDest && typeof map !== 'undefined' && map && typeof map.eachLayer === 'function') {
-        let polyPoints = [];
-        let markerPoints = [];
-
-        map.eachLayer(function(layer) {
-            if (layer && typeof layer.getLatLngs === 'function' && !(layer instanceof L.Polygon)) {
-                const latlngs = layer.getLatLngs();
-                const flat = Array.isArray(latlngs[0]) ? latlngs.flat() : latlngs;
-                if (flat && flat.length >= 2) {
-                    polyPoints = flat.map(ll => ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
-                }
-            } else if (layer && typeof layer.getLatLng === 'function') {
-                const ll = layer.getLatLng();
-                if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number') {
-                    markerPoints.push(ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
-                }
-            }
-        });
-
-        const activePts = polyPoints.length >= 2 ? polyPoints : markerPoints;
-        if (activePts.length >= 2) {
-            origin = activePts[0];
-            dest   = activePts[activePts.length - 1];
-            label  = 'Mapped Safari Route (' + activePts.length + ' Waypoints)';
-            return { origin, dest, label };
-        }
-    }
-
-    // 2. Check Booked Tour Package / Destination query string or page heading
-    if (!dest) {
-        const params = new URLSearchParams(window.location.search);
-        const bookedDest = params.get('destination') || params.get('park') || params.get('route');
-        if (bookedDest) {
-            dest  = bookedDest + ', Uganda';
-            label = 'Booked Safari Route: ' + bookedDest;
-            return { origin, dest, label };
-        }
-        dest = '0.53149,32.85629';
-    }
-
-    return { origin, dest, label };
+// 2. Uganda National Park & Safari Destination Coordinate Directory (for booked tours)
+const UGANDA_SAFARI_COORDS = {
+    'nagojje': { name: 'Pearl Trails HQ (Nagojje, Mukono)', lat: 0.432100, lng: 32.879400 },
+    'kampala': { name: 'Kampala City Center', lat: 0.347596, lng: 32.582520 },
+    'entebbe': { name: 'Entebbe International Airport', lat: 0.042360, lng: 32.443500 },
+    'bwindi': { name: 'Bwindi Impenetrable National Park (Buhoma)', lat: -0.985200, lng: 29.615600 },
+    'buhoma': { name: 'Buhoma Lodge (Bwindi)', lat: -0.985200, lng: 29.615600 },
+    'murchison': { name: 'Murchison Falls National Park (Paraa)', lat: 2.275600, lng: 31.571400 },
+    'paraa': { name: 'Paraa Safari Lodge (Murchison Falls)', lat: 2.275600, lng: 31.571400 },
+    'queen elizabeth': { name: 'Queen Elizabeth National Park (Mweya)', lat: -0.193200, lng: 29.898600 },
+    'mweya': { name: 'Mweya Safari Lodge (Queen Elizabeth)', lat: -0.193200, lng: 29.898600 },
+    'kazinga': { name: 'Kazinga Channel (Queen Elizabeth NP)', lat: -0.205400, lng: 29.892100 },
+    'kibale': { name: 'Kibale Forest National Park (Kanyanchu)', lat: 0.486600, lng: 30.390500 },
+    'lake mburo': { name: 'Lake Mburo National Park', lat: -0.606700, lng: 30.946900 },
+    'kidepo': { name: 'Kidepo Valley National Park (Apoka)', lat: 3.896500, lng: 33.788500 },
+    'jinja': { name: 'Source of the Nile (Jinja)', lat: 0.447860, lng: 33.202610 },
+    'sipi': { name: 'Sipi Falls (Kapchorwa)', lat: 1.336400, lng: 34.374200 },
+    'bunyonyi': { name: 'Lake Bunyonyi (Kabale)', lat: -1.292500, lng: 29.914200 },
+    'rwenzori': { name: 'Rwenzori Mountains National Park', lat: 0.386000, lng: 29.871000 },
+    'ziwa': { name: 'Ziwa Rhino Sanctuary (Nakasongola)', lat: 1.474200, lng: 32.091900 },
+    'semuliki': { name: 'Semuliki National Park', lat: 0.840000, lng: 30.160000 },
+    'mgahinga': { name: 'Mgahinga Gorilla National Park', lat: -1.373600, lng: 29.627500 }
 };
 
-window.openLiveSafariModal = function(explicitOrigin, explicitDest, explicitLabel) {
-    const route = window.resolveSafariRoutePoints(explicitOrigin, explicitDest, explicitLabel);
+function resolveDestinationCoord(text) {
+    if (!text) return null;
+    const lower = text.toLowerCase();
+    for (const key of Object.keys(UGANDA_SAFARI_COORDS)) {
+        if (lower.includes(key)) return UGANDA_SAFARI_COORDS[key];
+    }
+    return null;
+}
+
+// 3. Collect ALL plotted waypoints from the page (pins, markers, or booked tour parameters)
+window.collectAllSafariWaypoints = function(explicitDest, explicitLabel) {
+    const collected = [];
+
+    // A. Inspect global arrays used by safari_map.php
+    const candidateVars = ['routePins', 'pins', 'waypoints', 'selectedPoints', 'markers', 'routePoints', 'plottedPoints'];
+    for (const varName of candidateVars) {
+        const arr = window[varName];
+        if (Array.isArray(arr) && arr.length >= 2) {
+            arr.forEach((item, idx) => {
+                let lat = null, lng = null, name = 'Stop ' + (idx + 1);
+                if (item && typeof item.getLatLng === 'function') {
+                    const ll = item.getLatLng();
+                    lat = ll.lat; lng = ll.lng;
+                    if (item.getPopup && item.getPopup()) {
+                        name = item.getPopup().getContent().replace(/<[^>]*>/g, '').trim() || name;
+                    }
+                } else if (item) {
+                    lat = parseFloat(item.lat ?? item[0]);
+                    lng = parseFloat(item.lng ?? item.lon ?? item[1]);
+                    name = item.name || item.title || item.label || name;
+                }
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    collected.push({ name: name, lat: lat, lng: lng });
+                }
+            });
+            if (collected.length >= 2) return collected;
+        }
+    }
+
+    // B. Scan any Leaflet map instance on window
+    for (const k of Object.keys(window)) {
+        const obj = window[k];
+        if (obj && typeof obj.eachLayer === 'function' && typeof obj.getCenter === 'function') {
+            const found = [];
+            obj.eachLayer(function(layer) {
+                if (layer && typeof layer.getLatLng === 'function' && !(layer instanceof L.Polygon) && !(layer instanceof L.Polyline)) {
+                    const ll = layer.getLatLng();
+                    let label = 'Waypoint ' + (found.length + 1);
+                    if (layer.options && layer.options.title) label = layer.options.title;
+                    else if (layer.getPopup && layer.getPopup()) {
+                        const raw = String(layer.getPopup().getContent() || '').replace(/<[^>]*>/g, ' ').trim();
+                        if (raw) label = raw.slice(0, 42);
+                    }
+                    found.push({ name: label, lat: ll.lat, lng: ll.lng });
+                }
+            });
+            if (found.length >= 2) return found;
+        }
+    }
+
+    // C. Fallback for Booked Tour Route (?destination=...) or default Grand Uganda Circuit
+    const params = new URLSearchParams(window.location.search);
+    const bookedDest = explicitDest || params.get('destination') || params.get('park') || params.get('route') || '';
+    const matched = resolveDestinationCoord(bookedDest);
+
+    if (matched) {
+        return [
+            UGANDA_SAFARI_COORDS['nagojje'],
+            UGANDA_SAFARI_COORDS['kampala'],
+            matched
+        ];
+    }
+
+    return [
+        UGANDA_SAFARI_COORDS['nagojje'],
+        UGANDA_SAFARI_COORDS['ziwa'],
+        UGANDA_SAFARI_COORDS['murchison']
+    ];
+};
+
+// 4. Haversine Aerial Distance Formula (in km)
+function calcAerialKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDurationHrs(hoursFloat) {
+    const totalMins = Math.round(hoursFloat * 60);
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    if (hrs === 0) return mins + ' mins';
+    return hrs + ' hr ' + (mins > 0 ? mins + ' mins' : '');
+}
+
+let inAppLeafletMap = null;
+let inAppRouteLayerGroup = null;
+
+window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
+    const points = window.collectAllSafariWaypoints(explicitDest, explicitLabel);
 
     let modal = document.getElementById('inAppMapModal');
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'inAppMapModal';
-        modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(5,12,9,0.92); z-index:999999; align-items:center; justify-content:center; padding:14px;';
+        modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.94); z-index:999999; align-items:center; justify-content:center; padding:12px;';
         modal.innerHTML = `
-            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:980px; height:85vh; display:flex; flex-direction:column; overflow:hidden;">
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
-                    <strong id="inAppMapTitle" style="color:#00f59b;"></strong>
+            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1180px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
+                    <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Live Multi-Stop Safari Road Map &amp; Distance Intelligence</strong>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <select id="inAppTravelMode" style="margin:0; padding:6px 10px; font-size:13px;">
-                            <option value="d">4x4 Safari Driving</option>
-                            <option value="w">Walking / Trekking</option>
+                        <select id="inAppTileLayer" style="margin:0; padding:5px 8px; font-size:12.5px;">
+                            <option value="google_hybrid">Google Hybrid (Satellite + Roads)</option>
+                            <option value="google_streets">Google Road Map</option>
+                            <option value="osm">OpenStreetMap Topo</option>
                         </select>
-                        <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px;">Close Map</button>
+                        <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px;">Close Window</button>
                     </div>
                 </div>
-                <iframe id="inAppGoogleIframe" src="about:blank" style="width:100%; flex:1; border:0;" allowfullscreen loading="lazy"></iframe>
+
+                <!-- Summary KPI Strip -->
+                <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;">
+                    <div>Calculating live road network...</div>
+                </div>
+
+                <!-- Split View: Live Map + Leg-by-Leg Breakdown Table -->
+                <div style="display:grid; grid-template-columns:1.45fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
+                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:280px;"></div>
+                    <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
+                        <h4 style="margin:0 0 8px; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
+                        <div id="routeLegsBreakdown" style="font-size:12px; color:#e2f1ec;">Loading leg distances...</div>
+                    </div>
+                </div>
             </div>`;
         document.body.appendChild(modal);
 
+        if (window.innerWidth < 780) {
+            document.getElementById('modalSplitBody').style.gridTemplateColumns = '1fr';
+        }
+
         document.getElementById('closeInAppMapBtn').onclick = function() {
             modal.style.display = 'none';
-            document.getElementById('inAppGoogleIframe').src = 'about:blank';
         };
     }
 
-    document.getElementById('inAppTravelMode').onchange = function() {
-        window.loadSafariMapFrame(route.origin, route.dest, this.value);
-    };
-
-    document.getElementById('inAppMapTitle').innerHTML = '&#128506; Live Google Maps: ' + route.label;
     modal.style.display = 'flex';
-    window.loadSafariMapFrame(route.origin, route.dest, document.getElementById('inAppTravelMode').value || 'd');
-};
+    document.getElementById('inAppMapTitle').innerHTML =
+        '&#128506; Live Safari Route (' + points.length + ' Mapped Sites): ' +
+        points[0].name + ' &rarr; ' + points[points.length - 1].name;
 
-window.loadSafariMapFrame = function(origin, dest, mode) {
-    const mapsDomain = 'maps.' + 'google.com';
-    const embedUrl = 'https://' + mapsDomain + '/maps?saddr=' +
-        encodeURIComponent(origin) +
-        '&daddr=' + encodeURIComponent(dest) +
-        '&dirflg=' + mode + '&output=embed';
-    document.getElementById('inAppGoogleIframe').src = embedUrl;
+    if (!inAppLeafletMap && typeof L !== 'undefined') {
+        inAppLeafletMap = L.map('inAppLiveLeafletCanvas').setView([points[0].lat, points[0].lng], 8);
+        const gHost = 'mt1.' + 'google.com' + '/vt';
+        const googleHybrid = L.tileLayer('https://' + gHost + '/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' });
+        const googleRoads  = L.tileLayer('https://' + gHost + '/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' });
+        const osmRoads     = L.tileLayer('https://tile.' + 'openstreetmap.org' + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OSM' });
+        googleHybrid.addTo(inAppLeafletMap);
+
+        document.getElementById('inAppTileLayer').onchange = function() {
+            inAppLeafletMap.removeLayer(googleHybrid);
+            inAppLeafletMap.removeLayer(googleRoads);
+            inAppLeafletMap.removeLayer(osmRoads);
+            if (this.value === 'google_streets') googleRoads.addTo(inAppLeafletMap);
+            else if (this.value === 'osm') osmRoads.addTo(inAppLeafletMap);
+            else googleHybrid.addTo(inAppLeafletMap);
+        };
+
+        inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
+    }
+
+    setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(); }, 120);
+
+    const coordStr = points.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
+    let osrmData = null;
+    try {
+        const osrmHost = 'router.' + 'project-osrm.org';
+        const resp = await fetch('https://' + osrmHost + '/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false');
+        if (resp.ok) osrmData = await resp.json();
+    } catch (e) {}
+
+    if (inAppRouteLayerGroup) inAppRouteLayerGroup.clearLayers();
+
+    const latLngList = points.map(p => [p.lat, p.lng]);
+    points.forEach((p, idx) => {
+        const badge = idx === 0 ? 'START' : (idx === points.length - 1 ? 'END' : 'STOP ' + idx);
+        if (inAppRouteLayerGroup) {
+            L.marker([p.lat, p.lng])
+                .bindPopup('<strong>[' + badge + '] ' + p.name + '</strong><br>Lat: ' + p.lat.toFixed(5) + ', Lng: ' + p.lng.toFixed(5))
+                .addTo(inAppRouteLayerGroup);
+        }
+    });
+
+    if (inAppRouteLayerGroup) {
+        L.polyline(latLngList, { color: '#ffb703', weight: 2.5, dashArray: '6, 8', opacity: 0.85 })
+            .bindTooltip('Aerial (Straight-Line) Path')
+            .addTo(inAppRouteLayerGroup);
+    }
+
+    let totalAerialKm = 0;
+    let totalRoadKm = 0;
+    let totalCarHrs = 0;
+    let legsHtml = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;">' +
+        '<tr style="border-bottom:1px solid #243b32; color:#94a3b8; text-align:left;">' +
+        '<th style="padding:5px;">Leg</th><th style="padding:5px;">Aerial</th><th style="padding:5px;">Road</th><th style="padding:5px;">Car / Cycle / Foot</th></tr>';
+
+    const osrmRoute = (osrmData && osrmData.routes && osrmData.routes[0]) ? osrmData.routes[0] : null;
+    if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
+        const roadLatLngs = osrmRoute.geometry.coordinates.map(c => [c[1], c[0]]);
+        const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.92 }).addTo(inAppRouteLayerGroup);
+        inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [30, 30] });
+    } else if (inAppLeafletMap && latLngList.length >= 2) {
+        inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [30, 30] });
+    }
+
+    for (let i = 0; i < points.length - 1; i++) {
+        const pA = points[i];
+        const pB = points[i + 1];
+        const aerialKm = calcAerialKm(pA.lat, pA.lng, pB.lat, pB.lng);
+        const legObj = (osrmRoute && osrmRoute.legs && osrmRoute.legs[i]) ? osrmRoute.legs[i] : null;
+        const roadKm = legObj ? (legObj.distance / 1000) : (aerialKm * 1.28);
+        const carHrs = legObj ? (legObj.duration / 3600) : (roadKm / 55);
+        const cycleHrs = roadKm / 16;
+        const footHrs  = roadKm / 4.8;
+
+        totalAerialKm += aerialKm;
+        totalRoadKm   += roadKm;
+        totalCarHrs   += carHrs;
+
+        legsHtml += `
+            <tr style="border-bottom:1px solid #1c2e27;">
+                <td style="padding:6px 5px;"><strong>${i + 1}.</strong> ${pA.name} &rarr; ${pB.name}</td>
+                <td style="padding:6px 5px; color:#ffb703;">${aerialKm.toFixed(1)} km</td>
+                <td style="padding:6px 5px; color:#00f59b;"><strong>${roadKm.toFixed(1)} km</strong></td>
+                <td style="padding:6px 5px;">
+                    &#128665; <strong>${formatDurationHrs(carHrs)}</strong><br>
+                    &#128690; ${formatDurationHrs(cycleHrs)}<br>
+                    &#128694; ${formatDurationHrs(footHrs)}
+                </td>
+            </tr>`;
+    }
+    legsHtml += '</table>';
+
+    const totalCycleHrs = totalRoadKm / 16;
+    const totalFootHrs  = totalRoadKm / 4.8;
+
+    document.getElementById('routeSummaryKpis').innerHTML = `
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #ffb703;">
+            <span style="color:#94a3b8; display:block;">Total Aerial Distance</span>
+            <strong style="color:#ffb703; font-size:15px;">${totalAerialKm.toFixed(1)} km</strong>
+        </div>
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #00f59b;">
+            <span style="color:#94a3b8; display:block;">Total Actual Road Distance</span>
+            <strong style="color:#00f59b; font-size:15px;">${totalRoadKm.toFixed(1)} km</strong>
+        </div>
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
+            <span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span>
+            <strong style="color:#f0fdf4; font-size:14px;">${formatDurationHrs(totalCarHrs)}</strong>
+        </div>
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
+            <span style="color:#94a3b8; display:block;">&#128690; By Cycle / &#128694; By Foot</span>
+            <strong style="color:#f0fdf4; font-size:13px;">${formatDurationHrs(totalCycleHrs)} / ${formatDurationHrs(totalFootHrs)}</strong>
+        </div>`;
+
+    document.getElementById('routeLegsBreakdown').innerHTML = legsHtml;
 };
 </script>
