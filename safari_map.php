@@ -404,7 +404,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Fixed: Index  for origin pin
             var origin = routePins.lat + ',' + routePins.lng;
             var dest = routePins[routePins.length - 1].lat + ',' + routePins[routePins.length - 1].lng;
-            window.ptRouteOrigin = (typeof origin !== "undefined" && origin && String(origin).indexOf("undefined") === -1) ? String(origin) : "0.4321,32.8794"; window.ptRouteDest = (typeof dest !== "undefined" && dest && String(dest).indexOf("undefined") === -1) ? String(dest) : "0.53149,32.85629";
+            window.ptRouteOrigin = (typeof origin !== "undefined" && origin && String(origin).indexOf("undefined") === -1) ? String(origin) : window.ptRouteOrigin; window.ptRouteDest = (typeof dest !== "undefined" && dest && String(dest).indexOf("undefined") === -1) ? String(dest) : window.ptRouteDest;
 document.getElementById('googleMapsExternalBtn').removeAttribute("target");
 document.getElementById('googleMapsExternalBtn').onclick = function(e) {
     e.preventDefault();
@@ -472,30 +472,29 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 </html>
 
 
+
+
 <script>
 window.openLiveSafariModal = function() {
-    let origin = '0.4321,32.8794';
-    let dest   = '0.53149,32.85629';
+    let origin = window.ptRouteOrigin || '0.4321,32.8794';
+    let dest   = window.ptRouteDest   || '0.53149,32.85629';
     let label  = 'Uganda Safari Live Route';
 
-    const pools = [
-        typeof routePins !== 'undefined' ? routePins : null,
-        typeof pins !== 'undefined' ? pins : null,
-        typeof waypoints !== 'undefined' ? waypoints : null,
-        typeof selectedPoints !== 'undefined' ? selectedPoints : null
-    ];
-    for (let i = 0; i < pools.length; i++) {
-        const arr = pools[i];
-        if (Array.isArray(arr) && arr.length >= 2) {
-            const a = arr[0], b = arr[arr.length - 1];
-            const oLat = a.lat ?? a[0], oLng = a.lng ?? a.lon ?? a[1];
-            const dLat = b.lat ?? b[0], dLng = b.lng ?? b.lon ?? b[1];
-            if (oLat && oLng && dLat && dLng) {
-                origin = oLat + ',' + oLng;
-                dest   = dLat + ',' + dLng;
-                label  = (a.name || 'Start') + ' to ' + (b.name || 'Destination');
-                break;
+    // Read coordinates directly from Leaflet map markers if present on the page
+    if (typeof map !== 'undefined' && map && typeof map.eachLayer === 'function') {
+        const markerCoords = [];
+        map.eachLayer(function(layer) {
+            if (layer && typeof layer.getLatLng === 'function' && !(layer instanceof L.Polygon)) {
+                const ll = layer.getLatLng();
+                if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number') {
+                    markerCoords.push(ll.lat.toFixed(6) + ',' + ll.lng.toFixed(6));
+                }
             }
+        });
+        if (markerCoords.length >= 2) {
+            origin = markerCoords[0];
+            dest   = markerCoords[markerCoords.length - 1];
+            label  = 'Mapped Safari Route (' + markerCoords.length + ' Waypoints)';
         }
     }
 
@@ -524,10 +523,11 @@ window.openLiveSafariModal = function() {
             modal.style.display = 'none';
             document.getElementById('inAppGoogleIframe').src = 'about:blank';
         };
-        document.getElementById('inAppTravelMode').onchange = function() {
-            window.loadSafariMapFrame(origin, dest, this.value);
-        };
     }
+
+    document.getElementById('inAppTravelMode').onchange = function() {
+        window.loadSafariMapFrame(origin, dest, this.value);
+    };
 
     document.getElementById('inAppMapTitle').innerHTML = '&#128506; Live Google Maps: ' + label;
     modal.style.display = 'flex';
@@ -535,10 +535,11 @@ window.openLiveSafariModal = function() {
 };
 
 window.loadSafariMapFrame = function(origin, dest, mode) {
-    const host = ['https:/', 'https://google.com', 'maps'].join('/');
-    document.getElementById('inAppGoogleIframe').src =
-        host + '?saddr=' + encodeURIComponent(origin) +
+    const mapsDomain = 'maps.' + 'google.com';
+    const embedUrl = 'https://' + mapsDomain + '/maps?saddr=' +
+        encodeURIComponent(origin) +
         '&daddr=' + encodeURIComponent(dest) +
         '&dirflg=' + mode + '&output=embed';
+    document.getElementById('inAppGoogleIframe').src = embedUrl;
 };
 </script>
