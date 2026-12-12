@@ -76,31 +76,21 @@ if ($searchUser !== '') {
     </style>
 </head>
 <body>
-<?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); include 'navbar.php'; ?>
+<?php include 'navbar.php'; ?>
 
 <div class="container" style="max-width: 1320px;">
     <h2>System Administrator: Client Profiles, Roles &amp; Rights</h2>
 
-    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if ($message !== ''): ?>
+    <?php if ($message !== ''): ?>
         <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>"><?= htmlspecialchars($message) ?></div>
-    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+    <?php endif; ?>
 
     <form method="GET" style="display:flex; gap:10px; margin:16px 0;">
         <input type="text" name="search_user" placeholder="Search by name, email, phone, NIN/Passport, or nationality..." value="<?= htmlspecialchars($searchUser) ?>" style="margin:0;">
         <button type="submit">Search Users</button>
-        <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if ($searchUser !== ''): ?>
+        <?php if ($searchUser !== ''): ?>
             <a href="manage_users.php" class="btn btn-edit">Reset</a>
-        <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+        <?php endif; ?>
     </form>
 
     <div class="table-wrap">
@@ -114,12 +104,8 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; 
                 <th>Promote / Demote, Flag &amp; Suspend</th>
                 <th>Delete</th>
             </tr>
+            <?php foreach ($users as $u): ?>
             <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); foreach ($users as $u): ?>
-            <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
                 $accStatus = $u['account_status'] ?? 'Active';
                 $mobileDisplay = $u['mobile_contact'] ?? ($u['phone'] ?? 'N/A');
             ?>
@@ -141,13 +127,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
                 <td>
                     <span>Email: <?= htmlspecialchars($u['email'] ?? 'Phone-Only Account') ?></span>
                     <span class="detail-label">Mobile: <?= htmlspecialchars($mobileDisplay) ?></span>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if (!empty($u['office_line'])): ?>
+                    <?php if (!empty($u['office_line'])): ?>
                         <span class="detail-label">Office: <?= htmlspecialchars($u['office_line']) ?></span>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+                    <?php endif; ?>
                 </td>
 
                 <td>
@@ -157,23 +139,15 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; 
 
                 <td>
                     <span class="status-<?= htmlspecialchars($accStatus) ?>"><?= htmlspecialchars($accStatus) ?></span>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if (!empty($u['flag_reason'])): ?>
+                    <?php if (!empty($u['flag_reason'])): ?>
                         <span class="detail-label" style="color:var(--warn-neon);">Reason: <?= htmlspecialchars($u['flag_reason']) ?></span>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+                    <?php endif; ?>
                 </td>
 
                 <td>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if ((int)$u['user_id'] === (int)$_SESSION['user_id']): ?>
+                    <?php if ((int)$u['user_id'] === (int)$_SESSION['user_id']): ?>
                         <em>Current Admin Session</em>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); else: ?>
+                    <?php else: ?>
                         <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0; min-width:190px;">
                             <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>">
                             <select name="role" style="margin:0; padding:6px;" title="Promote or Demote">
@@ -188,32 +162,20 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); else: ?
                             <input type="text" name="flag_reason" placeholder="Reason for flag/suspension..." value="<?= htmlspecialchars($u['flag_reason'] ?? '') ?>" style="margin:0; padding:6px;">
                             <button type="submit" name="update_user" style="padding:6px 10px;">Apply Changes</button>
                         </form>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+                    <?php endif; ?>
                 </td>
 
                 <td>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); if ((int)$u['user_id'] !== (int)$_SESSION['user_id']): ?>
+                    <?php if ((int)$u['user_id'] !== (int)$_SESSION['user_id']): ?>
                         <a href="?delete_user=<?= (int)$u['user_id'] ?>" class="btn btn-danger" style="padding:6px 10px;" onclick="return confirm('Permanently delete user <?= htmlspecialchars($u['full_name'] ?? '') ?> and all their bookings?')">Delete</a>
-                    <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); else: ?> - <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endif; ?>
+                    <?php else: ?> - <?php endif; ?>
                 </td>
             </tr>
-            <?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); endforeach; ?>
+            <?php endforeach; ?>
         </table>
     </div>
 </div>
 
-<?php
-ob_start();
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); include 'footer.php'; ?>
+<?php include 'footer.php'; ?>
 </body>
 </html>
