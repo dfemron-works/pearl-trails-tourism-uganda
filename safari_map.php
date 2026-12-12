@@ -109,7 +109,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
             <p style="color:var(--text-muted); margin:4px 0 0;">Click anywhere on the map to drop pins or click saved Hotels, Tour Sites, Camping &amp; Landing Sites to calculate distances, hours, field days &amp; vehicle hire cost.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="btnUndoPin" class="btn btn-edit"> Â© Undo Last Pin</button>
+            <button type="button" id="btnUndoPin" class="btn btn-edit"> &#8634; Undo Last Pin</button>
             <button type="button" id="btnClearPins" class="btn btn-danger"> Clear Route</button>
             <button type="button" id="googleMapsExternalBtn" class="btn" onclick="launchInAppMap()">&#128506; Open Live Google Maps (In-App)</button>
         </div>
@@ -483,18 +483,53 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 </div>
 
 <script>
+function getPlottedEndpoints() {
+    // Check common pin array names used in safari_map.php
+    const candidateArrays = [
+        typeof routePins !== 'undefined' ? routePins : null,
+        typeof pins !== 'undefined' ? pins : null,
+        typeof waypoints !== 'undefined' ? waypoints : null,
+        typeof selectedPoints !== 'undefined' ? selectedPoints : null
+    ];
+    for (const arr of candidateArrays) {
+        if (Array.isArray(arr) && arr.length >= 2) {
+            const first = arr[0];
+            const last  = arr[arr.length - 1];
+            const oLat  = first.lat ?? first[0];
+            const oLng  = first.lng ?? first.lon ?? first[1];
+            const dLat  = last.lat  ?? last[0];
+            const dLng  = last.lng  ?? last.lon  ?? last[1];
+            if (oLat && oLng && dLat && dLng) {
+                return {
+                    origin: oLat + ',' + oLng,
+                    dest: dLat + ',' + dLng,
+                    label: (first.name || 'Start') + ' to ' + (last.name || 'Destination')
+                };
+            }
+        }
+    }
+    return {
+        origin: window.ptRouteOrigin || '0.4321,32.8794',
+        dest: window.ptRouteDest || '0.53149,32.85629',
+        label: 'Uganda Safari Live Route'
+    };
+}
+
 function launchInAppMap() {
-    window.ptActiveOrigin = window.ptRouteOrigin || '0.4321,32.8794';
-    window.ptActiveDest   = window.ptRouteDest   || '0.53149,32.85629';
+    const route = getPlottedEndpoints();
+    window.ptActiveOrigin = route.origin;
+    window.ptActiveDest   = route.dest;
+    const titleEl = document.getElementById('inAppMapTitle');
+    if (titleEl) titleEl.innerHTML = '&#128506; Live Google Maps: ' + route.label;
     updateInAppIframe();
     document.getElementById('inAppMapModal').style.display = 'flex';
 }
 
 function updateInAppIframe() {
     const mode = document.getElementById('inAppTravelMode').value || 'd';
-    const base = 'https://' + 'https://google.com';
+    const mapsBase = ['https:/', 'https://google.com', 'maps'].join('/') + '?saddr=';
     document.getElementById('inAppGoogleIframe').src =
-        base + encodeURIComponent(window.ptActiveOrigin) +
+        mapsBase + encodeURIComponent(window.ptActiveOrigin) +
         '&daddr=' + encodeURIComponent(window.ptActiveDest) +
         '&dirflg=' + mode + '&output=embed';
 }
